@@ -54,6 +54,10 @@
     font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer;
   }
   button.save:disabled { opacity: .55; cursor: wait; }
+  button.receipt {
+    width: 100%; margin-top: 10px; border: 2px solid #66bb6a; border-radius: 12px; padding: 12px;
+    background: #fff; color: #2e7d32; font: inherit; font-size: 1.02rem; font-weight: 700; cursor: pointer;
+  }
   .msg { text-align: center; margin-top: 9px; font-weight: 600; min-height: 1.3em; font-size: .95rem; }
   .msg.ok { color: #2e7d32; } .msg.err { color: #c62828; }
   .empty, .loading { text-align: center; color: #6d7c72; padding: 26px 10px; font-size: 1.05rem; }
@@ -81,6 +85,7 @@
 <script>
 var API_URL = "https://script.google.com/macros/s/AKfycbyHSOZr9Rk3V3gStFtnzq2wxew66LsWibcC3SVy4s4K_R0VNHFnoEy4cvLvuy6PypISpg/exec";
 var entriesEl = document.getElementById('entries');
+var allEntries = [];
 
 function bnNum(n) { return Number(n).toLocaleString('bn-BD'); }
 function esc(s) {
@@ -107,6 +112,7 @@ function loadEntries() {
     .then(function (r) { return r.json(); })
     .then(function (res) {
       var list = (res && res.entries) || [];
+      allEntries = list;
       var done = list.filter(function (e) { return e.fulfilled; });
       var taka = done.reduce(function (s, e) {
         return s + (parseFloat(String(e.taka).replace(/[^0-9.]/g, '')) || 0);
@@ -152,11 +158,17 @@ function loadEntries() {
           '<input type="date" class="f-date" value="' +
             esc(e.fulfilledDate || todayDhaka()) + '"></div></div>' +
           '<button class="save">সেভ করো 💚</button>' +
+          '<button class="receipt" data-receipt="' + i + '">🧾 রিসিভ ডাউনলোড করো</button>' +
           '<div class="msg"></div></div>';
         html += '</div>';
         return html;
       }).join('');
 
+      Array.prototype.forEach.call(entriesEl.querySelectorAll('[data-receipt]'), function (btn) {
+        btn.addEventListener('click', function () {
+          downloadReceipt(allEntries[Number(btn.getAttribute('data-receipt'))]);
+        });
+      });
       Array.prototype.forEach.call(entriesEl.querySelectorAll('.form'), function (form) {
         var btn = form.querySelector('.save');
         var msg = form.querySelector('.msg');
@@ -190,6 +202,87 @@ function loadEntries() {
       entriesEl.innerHTML = '<div class="empty">লোড করা যায়নি, পেজটা আবার খুলো 🙏</div>';
     });
 }
+function wrapText(ctx, text, maxWidth) {
+  var words = String(text || '').split(/\s+/).filter(Boolean);
+  var lines = [], line = '';
+  words.forEach(function (w) {
+    var test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line); line = w;
+    } else { line = test; }
+  });
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function downloadReceipt(e) {
+  var W = 820, pad = 56, inner = W - pad * 2;
+  var measure = document.createElement('canvas').getContext('2d');
+  measure.font = '30px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  var wishLines = wrapText(measure, e.text || '(ছবি/ভিডিও/লিংক)', inner);
+  measure.font = '27px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  var noteLines = e.fulfilledNote ? wrapText(measure, e.fulfilledNote, inner) : [];
+  var H = 560 + wishLines.length * 42 + noteLines.length * 38;
+  var canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  var ctx = canvas.getContext('2d');
+  var grad = ctx.createLinearGradient(0, 0, W, H);
+  grad.addColorStop(0, '#fff5f8'); grad.addColorStop(1, '#e8f5e9');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#ec407a'; ctx.lineWidth = 6;
+  ctx.strokeRect(18, 18, W - 36, H - 36);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#c2185b';
+  ctx.font = 'bold 46px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  ctx.fillText("Mim's Dream 💖", W / 2, 96);
+  ctx.font = 'bold 32px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  ctx.fillStyle = '#2e7d32';
+  ctx.fillText('🧾 ইচ্ছা পূরণের রিসিভ', W / 2, 148);
+  ctx.strokeStyle = '#f8bbd0'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, 178); ctx.lineTo(W - pad, 178); ctx.stroke();
+
+  var y = 232;
+  ctx.textAlign = 'left';
+  function labelValue(label, value, bold) {
+    ctx.font = 'bold 27px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+    ctx.fillStyle = '#ad1457';
+    ctx.fillText(label, pad, y);
+    ctx.font = (bold ? 'bold ' : '') + '29px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+    ctx.fillStyle = '#37474f';
+    ctx.fillText(value, pad + 250, y);
+    y += 48;
+  }
+  ctx.font = 'bold 27px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  ctx.fillStyle = '#ad1457';
+  ctx.fillText('মিমের ইচ্ছা:', pad, y); y += 44;
+  ctx.font = '30px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  ctx.fillStyle = '#37474f';
+  wishLines.forEach(function (ln) { ctx.fillText(ln, pad, y); y += 42; });
+  y += 14;
+  labelValue('মিম লিখেছে:', bnTime(e.time), false);
+  labelValue('পূরণ হয়েছে:', e.fulfilled
+    ? (e.fulfilledDate ? bnTime(e.fulfilledDate) : 'হ্যাঁ ✅') : 'এখনো হয়নি', true);
+  labelValue('খরচ হয়েছে:', e.taka ? '৳' + bnNum(parseFloat(String(e.taka).replace(/[^0-9.]/g, '')) || 0) + ' টাকা' : '—', true);
+  if (noteLines.length) {
+    ctx.font = 'bold 27px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+    ctx.fillStyle = '#ad1457';
+    ctx.fillText('নোট:', pad, y); y += 42;
+    ctx.font = '27px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+    ctx.fillStyle = '#37474f';
+    noteLines.forEach(function (ln) { ctx.fillText(ln, pad, y); y += 38; });
+  }
+  ctx.strokeStyle = '#f8bbd0';
+  ctx.beginPath(); ctx.moveTo(pad, H - 108); ctx.lineTo(W - pad, H - 108); ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 30px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
+  ctx.fillStyle = '#c2185b';
+  ctx.fillText('আকাশ ❤️ মিম', W / 2, H - 56);
+
+  var a = document.createElement('a');
+  a.download = 'mim-dream-receipt-' + (e.fulfilledDate || todayDhaka()) + '.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
 loadEntries();
 </script>
 </body>
