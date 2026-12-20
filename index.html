@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mim's Dream 💖</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+    background: linear-gradient(160deg, #fff0f5 0%, #ffe4ec 45%, #f3e8ff 100%);
+    min-height: 100vh; color: #4a2438; padding: 20px 14px 60px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  header { text-align: center; padding: 26px 10px 18px; }
+  header h1 { font-size: 2.1rem; color: #c2185b; }
+  header p { margin-top: 6px; color: #8a5a70; font-size: 1rem; }
+  .card {
+    background: rgba(255,255,255,.92); border-radius: 20px; padding: 20px;
+    box-shadow: 0 8px 30px rgba(194,24,91,.12); margin-bottom: 22px;
+  }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; color: #ad1457; }
+  label:first-child { margin-top: 0; }
+  textarea, input[type="url"] {
+    width: 100%; border: 2px solid #f8bbd0; border-radius: 14px; padding: 12px 14px;
+    font: inherit; font-size: 1rem; background: #fff; color: #4a2438; outline: none;
+  }
+  textarea:focus, input[type="url"]:focus { border-color: #ec407a; }
+  textarea { min-height: 110px; resize: vertical; }
+  .filebox {
+    border: 2px dashed #f48fb1; border-radius: 14px; padding: 16px; text-align: center;
+    background: #fff5f8; cursor: pointer; color: #ad1457; font-weight: 600;
+  }
+  .filebox small { display: block; font-weight: 400; color: #8a5a70; margin-top: 4px; }
+  #preview { margin-top: 12px; display: none; }
+  #preview img, #preview video { width: 100%; border-radius: 14px; max-height: 360px; object-fit: cover; }
+  #preview .fname { font-size: .9rem; color: #8a5a70; margin-top: 6px; word-break: break-all; }
+  button {
+    width: 100%; margin-top: 18px; border: 0; border-radius: 14px; padding: 15px;
+    background: linear-gradient(90deg, #ec407a, #ab47bc); color: #fff;
+    font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(236,64,122,.35);
+  }
+  button:disabled { opacity: .55; cursor: wait; }
+  #status { text-align: center; margin-top: 12px; font-weight: 600; min-height: 1.4em; }
+  #status.ok { color: #2e7d32; } #status.err { color: #c62828; }
+  h2.list-title { text-align: center; color: #ad1457; margin: 8px 0 16px; font-size: 1.35rem; }
+  .entry { background: rgba(255,255,255,.95); border-radius: 18px; padding: 16px 18px;
+    box-shadow: 0 6px 22px rgba(194,24,91,.10); margin-bottom: 16px; }
+  .entry .time { font-size: .85rem; color: #b07a92; font-weight: 600; margin-bottom: 8px; }
+  .entry .text { font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .entry img.photo { width: 100%; border-radius: 14px; margin-top: 12px; }
+  .entry .vid { position: relative; width: 100%; padding-top: 56.25%; margin-top: 12px; }
+  .entry .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 14px; }
+  .entry a.link { display: inline-block; margin-top: 12px; color: #1565c0; font-weight: 600;
+    word-break: break-all; text-decoration: none; background: #e3f2fd; padding: 8px 12px; border-radius: 10px; }
+  .empty, .loading { text-align: center; color: #8a5a70; padding: 26px 10px; font-size: 1.05rem; }
+  footer { text-align: center; color: #b07a92; font-size: .9rem; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Mim's Dream 💖</h1>
+    <p>পাখি, তোমার যা ইচ্ছা এখানে লিখে রাখো — আকাশ সব দেখতে পাবে 🌸</p>
+  </header>
+
+  <div class="card">
+    <label for="text">তোমার ইচ্ছা লিখো ✍️</label>
+    <textarea id="text" placeholder="যেমন: আমার একটা লাল শাড়ি চাই..."></textarea>
+
+    <label for="link">লিংক দিতে চাইলে এখানে দাও 🔗</label>
+    <input type="url" id="link" placeholder="https://...">
+
+    <label>ছবি বা ভিডিও দিতে চাইলে 📷</label>
+    <div class="filebox" id="filebox">
+      এখানে চাপ দিয়ে ছবি / ভিডিও বেছে নাও
+      <small>ভিডিও সর্বোচ্চ ২৫ MB</small>
+    </div>
+    <input type="file" id="file" accept="image/*,video/*" hidden>
+    <div id="preview"></div>
+
+    <button id="send">পাঠিয়ে দাও 💌</button>
+    <div id="status"></div>
+  </div>
+
+  <h2 class="list-title">🌷 সব ইচ্ছা 🌷</h2>
+  <div id="entries"><div class="loading">লোড হচ্ছে...</div></div>
+
+  <footer>আকাশ ❤️ মিম</footer>
+</div>
+
+<script>
+var API_URL = "https://script.google.com/macros/s/AKfycbyHSOZr9Rk3V3gStFtnzq2wxew66LsWibcC3SVy4s4K_R0VNHFnoEy4cvLvuy6PypISpg/exec";
+
+var textEl = document.getElementById('text');
+var linkEl = document.getElementById('link');
+var fileEl = document.getElementById('file');
+var filebox = document.getElementById('filebox');
+var preview = document.getElementById('preview');
+var sendBtn = document.getElementById('send');
+var statusEl = document.getElementById('status');
+var entriesEl = document.getElementById('entries');
+var chosenFile = null;
+
+filebox.addEventListener('click', function () { fileEl.click(); });
+fileEl.addEventListener('change', function () {
+  chosenFile = fileEl.files[0] || null;
+  preview.innerHTML = '';
+  preview.style.display = 'none';
+  if (!chosenFile) return;
+  var url = URL.createObjectURL(chosenFile);
+  if (chosenFile.type.indexOf('image/') === 0) {
+    var img = document.createElement('img'); img.src = url; preview.appendChild(img);
+  } else if (chosenFile.type.indexOf('video/') === 0) {
+    var v = document.createElement('video'); v.src = url; v.controls = true; preview.appendChild(v);
+  }
+  var fn = document.createElement('div'); fn.className = 'fname';
+  fn.textContent = chosenFile.name;
+  preview.appendChild(fn);
+  preview.style.display = 'block';
+});
+
+function setStatus(msg, cls) {
+  statusEl.textContent = msg;
+  statusEl.className = cls || '';
+}
+
+function fileToBase64(file) {
+  return new Promise(function (resolve, reject) {
+    if (file.type.indexOf('image/') === 0) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var max = 1600;
+        var w = img.width, h = img.height;
+        if (w > max || h > max) {
+          var s = max / Math.max(w, h);
+          w = Math.round(w * s); h = Math.round(h * s);
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        resolve({ base64: dataUrl.split(',')[1], mimeType: 'image/jpeg',
+                  fileName: file.name.replace(/\.[^.]+$/, '') + '.jpg' });
+      };
+      img.onerror = reject;
+      img.src = url;
+    } else {
+      var reader = new FileReader();
+      reader.onload = function () {
+        resolve({ base64: String(reader.result).split(',')[1],
+                  mimeType: file.type, fileName: file.name });
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    }
+  });
+}
+
+sendBtn.addEventListener('click', function () {
+  var text = textEl.value.trim();
+  var link = linkEl.value.trim();
+  if (!text && !link && !chosenFile) {
+    setStatus('আগে কিছু লিখো, লিংক দাও, বা ছবি/ভিডিও বেছে নাও 🌸', 'err');
+    return;
+  }
+  if (chosenFile && chosenFile.size > 25 * 1024 * 1024) {
+    setStatus('ভিডিওটা ২৫ MB-এর বেশি বড়, ছোট একটা দাও 🙏', 'err');
+    return;
+  }
+  sendBtn.disabled = true;
+  setStatus('পাঠানো হচ্ছে... একটু অপেক্ষা করো 💌', '');
+  var payload = { text: text, link: link };
+  var ready = chosenFile ? fileToBase64(chosenFile) : Promise.resolve(null);
+  ready.then(function (f) {
+    if (f) {
+      payload.dataBase64 = f.base64;
+      payload.mimeType = f.mimeType;
+      payload.fileName = f.fileName;
+    }
+    return fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+  }).then(function (r) { return r.json(); })
+  .then(function (res) {
+    if (!res.ok) throw new Error(res.error || 'failed');
+    textEl.value = ''; linkEl.value = '';
+    chosenFile = null; fileEl.value = '';
+    preview.innerHTML = ''; preview.style.display = 'none';
+    setStatus('হয়ে গেছে! আকাশ দেখতে পাবে 💖', 'ok');
+    loadEntries();
+  }).catch(function () {
+    setStatus('পাঠানো যায়নি, আবার চেষ্টা করো 🙏', 'err');
+  }).finally(function () { sendBtn.disabled = false; });
+});
+
+function bnTime(iso) {
+  var d = new Date(iso.replace(' ', 'T'));
+  if (isNaN(d)) return iso;
+  try {
+    return d.toLocaleString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric',
+      hour: 'numeric', minute: '2-digit', hour12: true });
+  } catch (e) { return iso; }
+}
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function loadEntries() {
+  fetch(API_URL)
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      var list = (res && res.entries) || [];
+      if (!list.length) {
+        entriesEl.innerHTML = '<div class="empty">এখনো কিছু লেখা হয়নি 🌸<br>প্রথম ইচ্ছাটা লিখে ফেলো!</div>';
+        return;
+      }
+      entriesEl.innerHTML = list.map(function (e) {
+        var html = '<div class="entry">';
+        html += '<div class="time">🕐 ' + esc(bnTime(e.time)) + '</div>';
+        if (e.text) html += '<div class="text">' + esc(e.text) + '</div>';
+        if (e.fileId && e.mime.indexOf('image/') === 0) {
+          html += '<img class="photo" loading="lazy" src="https://drive.google.com/thumbnail?id=' +
+                  encodeURIComponent(e.fileId) + '&sz=w1200" alt="">';
+        } else if (e.fileId && e.mime.indexOf('video/') === 0) {
+          html += '<div class="vid"><iframe src="https://drive.google.com/file/d/' +
+                  encodeURIComponent(e.fileId) + '/preview" allowfullscreen></iframe></div>';
+        }
+        if (e.link) {
+          var href = /^https?:\/\//i.test(e.link) ? e.link : 'https://' + e.link;
+          html += '<a class="link" href="' + esc(href) + '" target="_blank" rel="noopener">🔗 ' +
+                  esc(e.link) + '</a>';
+        }
+        html += '</div>';
+        return html;
+      }).join('');
+    })
+    .catch(function () {
+      entriesEl.innerHTML = '<div class="empty">লোড করা যায়নি, পেজটা আবার খুলো 🙏</div>';
+    });
+}
+loadEntries();
+</script>
+</body>
+</html>
