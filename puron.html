@@ -151,8 +151,8 @@ function loadEntries() {
           '<label>কীভাবে পূরণ করলে / নোট</label>' +
           '<input type="text" class="f-note" placeholder="যেমন: কিনে দিয়েছি" value="' +
             esc(e.fulfilledNote || '') + '">' +
-          '<div class="row"><div><label>কত টাকা লেগেছে ৳</label>' +
-          '<input type="number" class="f-taka" inputmode="numeric" placeholder="০" value="' +
+          '<div class="row"><div><label>খরচ — টাকা / ভালোবাসা / ব্যাখ্যা 💖</label>' +
+          '<input type="text" class="f-taka" placeholder="যেমন: ৫০০ / ভালোবাসা" value="' +
             esc(e.taka || '') + '"></div>' +
           '<div><label>পূরণের তারিখ 📅</label>' +
           '<input type="date" class="f-date" value="' +
@@ -261,7 +261,12 @@ function downloadReceipt(e) {
   labelValue('মিম লিখেছে:', bnTime(e.time), false);
   labelValue('পূরণ হয়েছে:', e.fulfilled
     ? (e.fulfilledDate ? bnTime(e.fulfilledDate) : 'হ্যাঁ ✅') : 'এখনো হয়নি', true);
-  labelValue('খরচ হয়েছে:', e.taka ? '৳' + bnNum(parseFloat(String(e.taka).replace(/[^0-9.]/g, '')) || 0) + ' টাকা' : '—', true);
+  var takaText = String(e.taka || '').trim();
+  var takaNum = parseFloat(takaText.replace(/[^0-9.]/g, ''));
+  var takaShow = !takaText ? '—'
+    : (/^[0-9.,\s]+$/.test(takaText) && !isNaN(takaNum)
+        ? '৳' + bnNum(takaNum) + ' টাকা' : takaText);
+  labelValue('খরচ হয়েছে:', takaShow, true);
   if (noteLines.length) {
     ctx.font = 'bold 27px "Hind Siliguri", "Noto Sans Bengali", sans-serif';
     ctx.fillStyle = '#ad1457';
