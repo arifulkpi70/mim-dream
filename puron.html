@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mim's Dream — পূরণের হিসাব</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+    background: linear-gradient(160deg, #e8f5e9 0%, #fff8e1 55%, #fce4ec 100%);
+    min-height: 100vh; color: #37474f; padding: 20px 14px 60px;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  header { text-align: center; padding: 24px 10px 16px; }
+  header h1 { font-size: 1.9rem; color: #2e7d32; }
+  header p { margin-top: 6px; color: #6d7c72; }
+  .summary {
+    background: rgba(255,255,255,.95); border-radius: 18px; padding: 16px 20px;
+    box-shadow: 0 8px 26px rgba(46,125,50,.14); margin-bottom: 20px;
+    display: flex; justify-content: space-between; text-align: center;
+  }
+  .summary div { flex: 1; }
+  .summary .num { font-size: 1.5rem; font-weight: 800; color: #2e7d32; }
+  .summary .lbl { font-size: .85rem; color: #6d7c72; }
+  .entry { background: rgba(255,255,255,.96); border-radius: 18px; padding: 16px 18px;
+    box-shadow: 0 6px 22px rgba(46,125,50,.10); margin-bottom: 16px; }
+  .entry.done { border: 2px solid #a5d6a7; }
+  .entry .time { font-size: .85rem; color: #90a4ae; font-weight: 600; margin-bottom: 8px; }
+  .entry .text { font-size: 1.05rem; line-height: 1.65; white-space: pre-wrap; word-break: break-word; }
+  .entry img.photo { width: 100%; border-radius: 14px; margin-top: 12px; }
+  .entry .vid { position: relative; width: 100%; padding-top: 56.25%; margin-top: 12px; }
+  .entry .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 14px; }
+  .entry a.link { display: inline-block; margin-top: 12px; color: #1565c0; font-weight: 600;
+    word-break: break-all; text-decoration: none; background: #e3f2fd; padding: 8px 12px; border-radius: 10px; }
+  .badge { display: inline-block; background: #e8f5e9; color: #2e7d32; font-weight: 700;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; font-size: .9rem; }
+  .form { margin-top: 14px; border-top: 1px dashed #cfd8dc; padding-top: 14px; }
+  .form label { display: block; font-weight: 600; color: #2e7d32; margin: 10px 0 5px; font-size: .95rem; }
+  .form label:first-child { margin-top: 0; }
+  .form input[type="text"], .form input[type="number"], .form input[type="date"] {
+    width: 100%; border: 2px solid #c8e6c9; border-radius: 12px; padding: 11px 13px;
+    font: inherit; font-size: 1rem; background: #fff; outline: none; color: #37474f;
+  }
+  .form input:focus { border-color: #66bb6a; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .check { display: flex; align-items: center; gap: 9px; font-weight: 700; color: #2e7d32;
+    font-size: 1.02rem; cursor: pointer; }
+  .check input { width: 22px; height: 22px; accent-color: #43a047; }
+  button.save {
+    width: 100%; margin-top: 14px; border: 0; border-radius: 12px; padding: 13px;
+    background: linear-gradient(90deg, #43a047, #00897b); color: #fff;
+    font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+  }
+  button.save:disabled { opacity: .55; cursor: wait; }
+  .msg { text-align: center; margin-top: 9px; font-weight: 600; min-height: 1.3em; font-size: .95rem; }
+  .msg.ok { color: #2e7d32; } .msg.err { color: #c62828; }
+  .empty, .loading { text-align: center; color: #6d7c72; padding: 26px 10px; font-size: 1.05rem; }
+  footer { text-align: center; color: #90a4ae; font-size: .9rem; margin-top: 30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>পূরণের হিসাব ✅</h1>
+    <p>আকাশ, ইচ্ছা পূরণ হলে এখানে লিখে রাখো 💚</p>
+  </header>
+
+  <div class="summary">
+    <div><div class="num" id="sumTotal">০</div><div class="lbl">মোট ইচ্ছা</div></div>
+    <div><div class="num" id="sumDone">০</div><div class="lbl">পূরণ হয়েছে</div></div>
+    <div><div class="num" id="sumTaka">৳০</div><div class="lbl">মোট খরচ</div></div>
+  </div>
+
+  <div id="entries"><div class="loading">লোড হচ্ছে...</div></div>
+
+  <footer>আকাশ ❤️ মিম</footer>
+</div>
+
+<script>
+var API_URL = "https://script.google.com/macros/s/AKfycbyHSOZr9Rk3V3gStFtnzq2wxew66LsWibcC3SVy4s4K_R0VNHFnoEy4cvLvuy6PypISpg/exec";
+var entriesEl = document.getElementById('entries');
+
+function bnNum(n) { return Number(n).toLocaleString('bn-BD'); }
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function bnTime(iso) {
+  var d = new Date(String(iso).replace(' ', 'T'));
+  if (isNaN(d)) return iso;
+  try {
+    return d.toLocaleString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric',
+      hour: 'numeric', minute: '2-digit', hour12: true });
+  } catch (e) { return iso; }
+}
+function todayDhaka() {
+  var parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dhaka',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  return parts;
+}
+
+function loadEntries() {
+  fetch(API_URL)
+    .then(function (r) { return r.json(); })
+    .then(function (res) {
+      var list = (res && res.entries) || [];
+      var done = list.filter(function (e) { return e.fulfilled; });
+      var taka = done.reduce(function (s, e) {
+        return s + (parseFloat(String(e.taka).replace(/[^0-9.]/g, '')) || 0);
+      }, 0);
+      document.getElementById('sumTotal').textContent = bnNum(list.length);
+      document.getElementById('sumDone').textContent = bnNum(done.length);
+      document.getElementById('sumTaka').textContent = '৳' + bnNum(taka);
+
+      if (!list.length) {
+        entriesEl.innerHTML = '<div class="empty">এখনো কোনো ইচ্ছা লেখা হয়নি 🌸</div>';
+        return;
+      }
+      entriesEl.innerHTML = list.map(function (e, i) {
+        var html = '<div class="entry' + (e.fulfilled ? ' done' : '') + '">';
+        if (e.fulfilled) {
+          html += '<div class="badge">✅ পূরণ হয়েছে' +
+            (e.fulfilledDate ? ' — ' + esc(bnTime(e.fulfilledDate)) : '') + '</div>';
+        }
+        html += '<div class="time">🕐 ' + esc(bnTime(e.time)) + '</div>';
+        if (e.text) html += '<div class="text">' + esc(e.text) + '</div>';
+        if (e.fileId && e.mime.indexOf('image/') === 0) {
+          html += '<img class="photo" loading="lazy" src="https://drive.google.com/thumbnail?id=' +
+                  encodeURIComponent(e.fileId) + '&sz=w1200" alt="">';
+        } else if (e.fileId && e.mime.indexOf('video/') === 0) {
+          html += '<div class="vid"><iframe src="https://drive.google.com/file/d/' +
+                  encodeURIComponent(e.fileId) + '/preview" allowfullscreen></iframe></div>';
+        }
+        if (e.link) {
+          var href = /^https?:\/\//i.test(e.link) ? e.link : 'https://' + e.link;
+          html += '<a class="link" href="' + esc(href) + '" target="_blank" rel="noopener">🔗 ' +
+                  esc(e.link) + '</a>';
+        }
+        html += '<div class="form" data-id="' + esc(e.id) + '">' +
+          '<label class="check"><input type="checkbox" class="f-done"' +
+            (e.fulfilled ? ' checked' : '') + '> ইচ্ছা পূরণ হয়েছে ✅</label>' +
+          '<label>কীভাবে পূরণ করলে / নোট</label>' +
+          '<input type="text" class="f-note" placeholder="যেমন: কিনে দিয়েছি" value="' +
+            esc(e.fulfilledNote || '') + '">' +
+          '<div class="row"><div><label>কত টাকা লেগেছে ৳</label>' +
+          '<input type="number" class="f-taka" inputmode="numeric" placeholder="০" value="' +
+            esc(e.taka || '') + '"></div>' +
+          '<div><label>পূরণের তারিখ 📅</label>' +
+          '<input type="date" class="f-date" value="' +
+            esc(e.fulfilledDate || todayDhaka()) + '"></div></div>' +
+          '<button class="save">সেভ করো 💚</button>' +
+          '<div class="msg"></div></div>';
+        html += '</div>';
+        return html;
+      }).join('');
+
+      Array.prototype.forEach.call(entriesEl.querySelectorAll('.form'), function (form) {
+        var btn = form.querySelector('.save');
+        var msg = form.querySelector('.msg');
+        btn.addEventListener('click', function () {
+          btn.disabled = true;
+          msg.textContent = 'সেভ হচ্ছে...'; msg.className = 'msg';
+          fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'fulfill',
+              id: form.getAttribute('data-id'),
+              fulfilled: form.querySelector('.f-done').checked,
+              note: form.querySelector('.f-note').value.trim(),
+              taka: form.querySelector('.f-taka').value.trim(),
+              date: form.querySelector('.f-date').value
+            })
+          }).then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.error || 'failed');
+            msg.textContent = 'সেভ হয়ে গেছে ✅'; msg.className = 'msg ok';
+            setTimeout(loadEntries, 700);
+          }).catch(function () {
+            msg.textContent = 'সেভ হয়নি, আবার চেষ্টা করো 🙏'; msg.className = 'msg err';
+            btn.disabled = false;
+          });
+        });
+      });
+    })
+    .catch(function () {
+      entriesEl.innerHTML = '<div class="empty">লোড করা যায়নি, পেজটা আবার খুলো 🙏</div>';
+    });
+}
+loadEntries();
+</script>
+</body>
+</html>

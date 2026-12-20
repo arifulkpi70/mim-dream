@@ -52,6 +52,8 @@
   .entry img.photo { width: 100%; border-radius: 14px; margin-top: 12px; }
   .entry .vid { position: relative; width: 100%; padding-top: 56.25%; margin-top: 12px; }
   .entry .vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 14px; }
+  .entry .badge { display: inline-block; background: #e8f5e9; color: #2e7d32; font-weight: 700;
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; font-size: .9rem; }
   .entry a.link { display: inline-block; margin-top: 12px; color: #1565c0; font-weight: 600;
     word-break: break-all; text-decoration: none; background: #e3f2fd; padding: 8px 12px; border-radius: 10px; }
   .empty, .loading { text-align: center; color: #8a5a70; padding: 26px 10px; font-size: 1.05rem; }
@@ -225,6 +227,10 @@ function loadEntries() {
       }
       entriesEl.innerHTML = list.map(function (e) {
         var html = '<div class="entry">';
+        if (e.fulfilled) {
+          html += '<div class="badge">✅ পূরণ হয়েছে' +
+            (e.fulfilledDate ? ' — ' + esc(bnTime(e.fulfilledDate)) : '') + ' 💖</div>';
+        }
         html += '<div class="time">🕐 ' + esc(bnTime(e.time)) + '</div>';
         if (e.text) html += '<div class="text">' + esc(e.text) + '</div>';
         if (e.fileId && e.mime.indexOf('image/') === 0) {
