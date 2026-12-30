@@ -46,6 +46,11 @@
   .form input:disabled { background: #f1f8e9; color: #607d8b; cursor: not-allowed; }
   .locked-note { margin-top: 12px; background: #e8f5e9; color: #2e7d32; font-weight: 700;
     text-align: center; padding: 11px 12px; border-radius: 12px; }
+  .details { margin-top: 14px; border-top: 1px dashed #cfd8dc; padding-top: 12px;
+    background: #f1f8e9; border-radius: 12px; padding: 12px 14px; }
+  .details .drow { display: flex; gap: 8px; padding: 5px 0; font-size: 1rem; line-height: 1.55; }
+  .details .dlbl { font-weight: 700; color: #2e7d32; white-space: nowrap; }
+  .details .dval { color: #37474f; word-break: break-word; }
   .row { display: flex; gap: 10px; }
   .row > div { flex: 1; }
   .check { display: flex; align-items: center; gap: 9px; font-weight: 700; color: #2e7d32;
@@ -149,8 +154,23 @@ function loadEntries() {
                   esc(e.link) + '</a>';
         }
         if (e.fulfilled) {
-          // Saved as fulfilled: no form, no save option — receipt only.
-          html += '<div class="form"><button class="receipt" data-receipt="' + i +
+          // Saved as fulfilled: read-only details + receipt only, no edit/save.
+          var takaText = String(e.taka || '').trim();
+          var takaNum = parseFloat(takaText.replace(/[^0-9.]/g, ''));
+          var takaShow = !takaText ? '—'
+            : (/^[0-9.,\s]+$/.test(takaText) && !isNaN(takaNum)
+                ? '৳' + bnNum(takaNum) + ' টাকা' : takaText);
+          html += '<div class="details">' +
+            '<div class="drow"><span class="dlbl">🕐 মিম লিখেছে:</span>' +
+              '<span class="dval">' + esc(bnTime(e.time)) + '</span></div>' +
+            '<div class="drow"><span class="dlbl">✅ পূরণ হয়েছে:</span>' +
+              '<span class="dval">' + esc(e.fulfilledDate ? bnTime(e.fulfilledDate) : 'হ্যাঁ') + '</span></div>' +
+            '<div class="drow"><span class="dlbl">📝 নোট:</span>' +
+              '<span class="dval">' + esc(e.fulfilledNote || '—') + '</span></div>' +
+            '<div class="drow"><span class="dlbl">💖 খরচ:</span>' +
+              '<span class="dval">' + esc(takaShow) + '</span></div>' +
+            '</div>' +
+            '<div class="form"><button class="receipt" data-receipt="' + i +
             '">🧾 রিসিভ ডাউনলোড করো</button></div>';
         } else {
           html += '<div class="form" data-id="' + esc(e.id) + '">' +
