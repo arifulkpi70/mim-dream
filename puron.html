@@ -43,6 +43,9 @@
     font: inherit; font-size: 1rem; background: #fff; outline: none; color: #37474f;
   }
   .form input:focus { border-color: #66bb6a; }
+  .form input:disabled { background: #f1f8e9; color: #607d8b; cursor: not-allowed; }
+  .locked-note { margin-top: 12px; background: #e8f5e9; color: #2e7d32; font-weight: 700;
+    text-align: center; padding: 11px 12px; border-radius: 12px; }
   .row { display: flex; gap: 10px; }
   .row > div { flex: 1; }
   .check { display: flex; align-items: center; gap: 9px; font-weight: 700; color: #2e7d32;
@@ -145,19 +148,23 @@ function loadEntries() {
           html += '<a class="link" href="' + esc(href) + '" target="_blank" rel="noopener">🔗 ' +
                   esc(e.link) + '</a>';
         }
+        var locked = !!e.fulfilled;
+        var dis = locked ? ' disabled' : '';
         html += '<div class="form" data-id="' + esc(e.id) + '">' +
           '<label class="check"><input type="checkbox" class="f-done"' +
-            (e.fulfilled ? ' checked' : '') + '> ইচ্ছা পূরণ হয়েছে ✅</label>' +
+            (e.fulfilled ? ' checked' : '') + dis + '> ইচ্ছা পূরণ হয়েছে ✅</label>' +
           '<label>কীভাবে পূরণ করলে / নোট</label>' +
           '<input type="text" class="f-note" placeholder="যেমন: কিনে দিয়েছি" value="' +
-            esc(e.fulfilledNote || '') + '">' +
+            esc(e.fulfilledNote || '') + '"' + dis + '>' +
           '<div class="row"><div><label>খরচ — টাকা / ভালোবাসা / ব্যাখ্যা 💖</label>' +
           '<input type="text" class="f-taka" placeholder="যেমন: ৫০০ / ভালোবাসা" value="' +
-            esc(e.taka || '') + '"></div>' +
+            esc(e.taka || '') + '"' + dis + '></div>' +
           '<div><label>পূরণের তারিখ 📅</label>' +
           '<input type="date" class="f-date" value="' +
-            esc(e.fulfilledDate || todayDhaka()) + '"></div></div>' +
-          '<button class="save">সেভ করো 💚</button>' +
+            esc(e.fulfilledDate || todayDhaka()) + '"' + dis + '></div></div>' +
+          (locked
+            ? '<div class="locked-note">🔒 সেভ হয়ে গেছে — আর এডিট করা যাবে না</div>'
+            : '<button class="save">সেভ করো 💚</button>') +
           '<button class="receipt" data-receipt="' + i + '">🧾 রিসিভ ডাউনলোড করো</button>' +
           '<div class="msg"></div></div>';
         html += '</div>';
@@ -171,8 +178,11 @@ function loadEntries() {
       });
       Array.prototype.forEach.call(entriesEl.querySelectorAll('.form'), function (form) {
         var btn = form.querySelector('.save');
+        if (!btn) return;
         var msg = form.querySelector('.msg');
         btn.addEventListener('click', function () {
+          if (form.querySelector('.f-done').checked &&
+              !confirm('পূরণ হিসেবে সেভ করলে আর এডিট করা যাবে না। ঠিক আছে?')) return;
           btn.disabled = true;
           msg.textContent = 'সেভ হচ্ছে...'; msg.className = 'msg';
           fetch(API_URL, {
