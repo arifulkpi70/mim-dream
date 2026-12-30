@@ -148,25 +148,26 @@ function loadEntries() {
           html += '<a class="link" href="' + esc(href) + '" target="_blank" rel="noopener">🔗 ' +
                   esc(e.link) + '</a>';
         }
-        var locked = !!e.fulfilled;
-        var dis = locked ? ' disabled' : '';
-        html += '<div class="form" data-id="' + esc(e.id) + '">' +
-          '<label class="check"><input type="checkbox" class="f-done"' +
-            (e.fulfilled ? ' checked' : '') + dis + '> ইচ্ছা পূরণ হয়েছে ✅</label>' +
-          '<label>কীভাবে পূরণ করলে / নোট</label>' +
-          '<input type="text" class="f-note" placeholder="যেমন: কিনে দিয়েছি" value="' +
-            esc(e.fulfilledNote || '') + '"' + dis + '>' +
-          '<div class="row"><div><label>খরচ — টাকা / ভালোবাসা / ব্যাখ্যা 💖</label>' +
-          '<input type="text" class="f-taka" placeholder="যেমন: ৫০০ / ভালোবাসা" value="' +
-            esc(e.taka || '') + '"' + dis + '></div>' +
-          '<div><label>পূরণের তারিখ 📅</label>' +
-          '<input type="date" class="f-date" value="' +
-            esc(e.fulfilledDate || todayDhaka()) + '"' + dis + '></div></div>' +
-          (locked
-            ? '<div class="locked-note">🔒 সেভ হয়ে গেছে — আর এডিট করা যাবে না</div>'
-            : '<button class="save">সেভ করো 💚</button>') +
-          '<button class="receipt" data-receipt="' + i + '">🧾 রিসিভ ডাউনলোড করো</button>' +
-          '<div class="msg"></div></div>';
+        if (e.fulfilled) {
+          // Saved as fulfilled: no form, no save option — receipt only.
+          html += '<div class="form"><button class="receipt" data-receipt="' + i +
+            '">🧾 রিসিভ ডাউনলোড করো</button></div>';
+        } else {
+          html += '<div class="form" data-id="' + esc(e.id) + '">' +
+            '<label class="check"><input type="checkbox" class="f-done"> ইচ্ছা পূরণ হয়েছে ✅</label>' +
+            '<label>কীভাবে পূরণ করলে / নোট</label>' +
+            '<input type="text" class="f-note" placeholder="যেমন: কিনে দিয়েছি" value="' +
+              esc(e.fulfilledNote || '') + '">' +
+            '<div class="row"><div><label>খরচ — টাকা / ভালোবাসা / ব্যাখ্যা 💖</label>' +
+            '<input type="text" class="f-taka" placeholder="যেমন: ৫০০ / ভালোবাসা" value="' +
+              esc(e.taka || '') + '"></div>' +
+            '<div><label>পূরণের তারিখ 📅</label>' +
+            '<input type="date" class="f-date" value="' +
+              esc(e.fulfilledDate || todayDhaka()) + '"></div></div>' +
+            '<button class="save">সেভ করো 💚</button>' +
+            '<button class="receipt" data-receipt="' + i + '">🧾 রিসিভ ডাউনলোড করো</button>' +
+            '<div class="msg"></div></div>';
+        }
         html += '</div>';
         return html;
       }).join('');
@@ -200,8 +201,9 @@ function loadEntries() {
           .then(function (res) {
             if (!res.ok) throw new Error(res.error || 'failed');
             msg.textContent = 'সেভ হয়ে গেছে ✅'; msg.className = 'msg ok';
-            setTimeout(loadEntries, 700);
-          }).catch(function () {
+            setTimeout(loadEntries, 300);
+          }).catch(function (err) {
+            if (err && err.message === 'locked') { loadEntries(); return; }
             msg.textContent = 'সেভ হয়নি, আবার চেষ্টা করো 🙏'; msg.className = 'msg err';
             btn.disabled = false;
           });
